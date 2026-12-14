@@ -28,8 +28,10 @@ from .prices import GOOGLE_PRICES
 NON_CHAT_MARKERS = ("embedding", "tts", "image", "imagen", "veo", "lyria", "live", "audio", "transcribe", "aqa", "robotics", "computer-use")
 # batchEmbedContents takes at most this many texts per request.
 EMBED_BATCH = 100
-# Gemini 3 wants the thought signature of a function call echoed back with it. A ToolCall has no field for
-# it, so the signatures of the latest calls are kept here, by call id, for the life of the process.
+# Gemini 3 wants the thought signature of a function call echoed back with it. It travels in ToolCall.extra, which a
+# stored transcript keeps; on an SDK without that field, the signatures of the latest calls are kept here, by call id,
+# for the life of the process.
+SIGNATURE_KEY = "thought_signature"
 SIGNATURE_MEMORY = 512
 TOOL_MODES = {"auto": "AUTO", "required": "ANY", "none": "NONE"}
 STOP_REASONS = {"STOP": "stop", "MAX_TOKENS": "length"}
@@ -41,6 +43,16 @@ def _remember_signature(call_id: str, signature: bytes) -> None:
     _signatures[call_id] = signature
     while len(_signatures) > SIGNATURE_MEMORY:
         _signatures.popitem(last=False)
+
+
+def _tool_call(call_id: str, name: str, arguments: dict, signature: bytes | None) -> ToolCall:
+    call = ToolCall(id=call_id, name=name, arguments=arguments)
+    if signature:
+        if hasattr(call, "extra"):
+            call.extra[SIGNATURE_KEY] = base64.b64encode(signature).decode()
+        else:
+            _remember_signature(call_id, signature)
+    return call
 
 
 def _text_parts(content: str | list) -> list[dict]:
@@ -55,8 +67,9 @@ def _text_parts(content: str | list) -> list[dict]:
 
 def _function_call(call: ToolCall) -> dict:
     part: dict = {"function_call": {"id": call.id, "name": call.name, "args": call.arguments or {}}}
-    if call.id in _signatures:
-        part["thought_signature"] = _signatures[call.id]
+    stored = getattr(call, "extra", {}).get(SIGNATURE_KEY)
+    if signature := base64.b64decode(stored) if stored else _signatures.get(call.id):
+        part["thought_signature"] = signature
     return part
 
 
@@ -117,9 +130,7 @@ def gemini_result(resp, model: str) -> CompletionResult:
         if part.function_call:
             call = part.function_call
             call_id = call.id or f"call_{uuid.uuid4().hex[:24]}"
-            if part.thought_signature:
-                _remember_signature(call_id, part.thought_signature)
-            tool_calls.append(ToolCall(id=call_id, name=call.name or "", arguments=dict(call.args or {})))
+            tool_calls.append(_tool_call(call_id, call.name or "", dict(call.args or {}), part.thought_signature))
         elif part.text and not part.thought:
             text.append(part.text)
     usage = resp.usage_metadata

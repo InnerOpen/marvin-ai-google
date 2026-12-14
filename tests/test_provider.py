@@ -1,12 +1,14 @@
 """What the provider puts on the wire and how it reads Gemini's answers, beyond what the kit checks."""
 
+import json
+
 import httpx
 import pytest
 from fake_server import FakeGeminiServer
-from marvin_integration_sdk.ai import CompletionOptions, ImagePart, Message, ToolCall, ToolDefinition
+from marvin_integration_sdk.ai import CompletionOptions, ImagePart, Message, ToolCall, ToolDefinition, deserialize_messages, serialize_messages
 
 from marvin_ai_google import GoogleProvider
-from marvin_ai_google.provider import gemini_contents
+from marvin_ai_google.provider import _signatures, gemini_contents
 
 LOOKUP = ToolDefinition(name="lookup_entry", description="Find an entry.", input_schema={"type": "object", "properties": {"q": {"type": "string"}}})
 
@@ -161,3 +163,22 @@ def test_cached_prompt_tokens_come_from_cached_content_token_count(server):
     server.reply_text("ok", prompt_tokens=20000, completion_tokens=5, cached=18000)
     result = GoogleProvider(api_key="test-key", http_client=server.client()).complete([Message("user", "hi")], "gemini-3.8-flash")
     assert (result.prompt_tokens, result.cached_prompt_tokens, result.cache_write_tokens) == (20000, 18000, 0)
+
+
+@pytest.mark.skipif("extra" not in ToolCall.__dataclass_fields__, reason="this SDK's ToolCall carries no extra")
+def test_a_thought_signature_survives_a_stored_transcript(server):
+    def answer(request):
+        body = server._handle(request).json()
+        body["candidates"][0]["content"]["parts"][0]["thoughtSignature"] = "c2lnbmVk"
+        return httpx.Response(200, json=body)
+
+    provider = GoogleProvider(api_key="k", http_client=httpx.Client(transport=httpx.MockTransport(answer)))
+    server.reply_tool_calls([ToolCall(id="call_stored", name="lookup_entry", arguments={})])
+    (call,) = provider.complete_with_tools([Message("user", "Find it.")], "gemini-3.5-flash", [LOOKUP]).tool_calls
+    transcript = [Message("user", "Find it."), Message("assistant", "", tool_calls=[call]), Message("tool", "{}", tool_call_id=call.id)]
+    stored = json.loads(json.dumps(serialize_messages(transcript)))
+    _signatures.clear()  # a restart, or the other replica
+
+    server.reply_text("done")
+    provider.complete_with_tools(deserialize_messages(stored), "gemini-3.5-flash", [LOOKUP])
+    assert server.last_json()["contents"][1]["parts"][0]["thoughtSignature"] == "c2lnbmVk"
