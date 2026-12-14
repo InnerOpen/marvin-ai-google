@@ -186,11 +186,9 @@ class GoogleProvider(AIProvider):
             # With no key of its own, genai.Client takes the server's GOOGLE_API_KEY, which must only ever go to Google.
             if self._base_url and not self._api_key:
                 raise AIConfigError("A custom base URL needs its own API key.")
-            try:
-                from google import genai
-                from google.genai import types
-            except ImportError:
-                raise ImportError("The Google GenAI SDK is not installed (pip install marvin-ai-google brings it).") from None
+            from google import genai
+            from google.genai import types
+
             options = self._http_options or types.HttpOptions()
             if self._base_url:
                 options = options.model_copy(update={"base_url": self._base_url})
@@ -238,9 +236,6 @@ class GoogleProvider(AIProvider):
             # The agent loop runs the tools itself; the SDK must not call anything on its own.
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
-
-    def complete_structured(self, messages: list[Message], model: str, output_schema: dict, options: CompletionOptions | None = None) -> dict:
-        return self.execute_operation(messages, model, output_schema, options)[0]
 
     def execute_operation(self, messages, model, output_schema, options=None):
         result = self._generate(

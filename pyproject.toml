@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # 0.8: the AI provider contract (AIProvider, AIProviderPlugin, Credential, ModelPrice) and its conformance kit.
-    "marvin-integration-sdk>=0.10,<1",
+    "marvin-integration-sdk>=0.20,<1",
     # 1.x: the unified google-genai SDK (the successor of the deprecated google-generativeai).
     "google-genai>=1.56,<2",
 ]
