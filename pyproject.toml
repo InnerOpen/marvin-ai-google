@@ -17,8 +17,7 @@ dev = ["pytest>=8", "ruff>=0.11"]
 [project.urls]
 Repository = "https://github.com/InnerOpen/marvin-ai-google"
 
-# The seam that makes the plugin discoverable: Marvin scans this group at startup. Each slug replaces core's
-# built-in provider of the same name.
+# The seam that makes the plugin discoverable: Marvin scans this group at startup.
 [project.entry-points."marvin.ai_providers"]
 google = "marvin_ai_google:plugin"
 
