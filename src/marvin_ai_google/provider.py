@@ -11,6 +11,7 @@ from typing import Any
 
 from marvin_integration_sdk.ai import (
     API_KEY,
+    BASE_URL,
     AIProvider,
     CompletionOptions,
     CompletionResult,
@@ -145,7 +146,7 @@ class GoogleProvider(AIProvider):
     provider_type = "google"
     logo = "logo.svg"  # the Gemini mark: Marvin shows it beside the provider's name
     display_name = "Google Gemini"
-    credentials = (API_KEY,)
+    credentials = (API_KEY, BASE_URL)
     supports_vision = True
     supports_structured_output = True
     supports_embeddings = True
@@ -155,17 +156,18 @@ class GoogleProvider(AIProvider):
     suggested_models = tuple(m for m in GOOGLE_PRICES if "embedding" not in m)
     default_embedding_model = "gemini-embedding-001"
 
-    def __init__(self, api_key: str, http_options: Any = None, http_client: Any = None) -> None:
-        """``http_options`` (a ``google.genai.types.HttpOptions``) and ``http_client`` (an ``httpx.Client``)
+    def __init__(self, api_key: str, http_options: Any = None, http_client: Any = None, base_url: str | None = None) -> None:
+        """``base_url`` points at a proxy or gateway. ``http_options`` (a ``google.genai.types.HttpOptions``) and ``http_client`` (an ``httpx.Client``)
         go to ``genai.Client``; tests point them at a mock transport."""
         self._api_key = api_key
         self._http_options = http_options
         self._http_client = http_client
+        self._base_url = base_url
         self._genai_client = None
 
     @classmethod
     def from_credentials(cls, values: Mapping[str, Any]) -> GoogleProvider:
-        return cls(api_key=values.get("api_key") or "")
+        return cls(api_key=values.get("api_key") or "", base_url=values.get("base_url") or None)
 
     def _client(self):
         if self._genai_client is None:
@@ -175,6 +177,8 @@ class GoogleProvider(AIProvider):
             except ImportError:
                 raise ImportError("The Google GenAI SDK is not installed (pip install marvin-ai-google brings it).") from None
             options = self._http_options or types.HttpOptions()
+            if self._base_url:
+                options = options.model_copy(update={"base_url": self._base_url})
             if self._http_client is not None:
                 options = options.model_copy(update={"httpx_client": self._http_client})
             self._genai_client = genai.Client(api_key=self._api_key, http_options=options)

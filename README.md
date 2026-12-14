@@ -32,6 +32,7 @@ else changes. **Admin → Plugins** lists `marvin-ai-google` with kind *AI provi
 | Setting | |
 |---|---|
 | `GOOGLE_API_KEY` | secret, masked; a workspace in *workspace* credential mode uses its own key |
+| `GOOGLE_BASE_URL` | optional endpoint override (a proxy or gateway); a workspace's provider row sets its own `base_url` |
 
 A key whose Google Cloud project has no billing is rationed: the full-size flash models (`gemini-3.8-flash`, `-3.7-`) answer
 503 "high demand" and the 2.5 line 404 "no longer available to new users", while the lite tiers (`gemini-3.5-flash-lite`,

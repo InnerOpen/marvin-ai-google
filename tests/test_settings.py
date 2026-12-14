@@ -7,7 +7,7 @@ from marvin_ai_google import GoogleProvider
 
 
 def test_it_reads_the_setting_core_reads():
-    assert [c.env("google") for c in GoogleProvider.credentials] == ["GOOGLE_API_KEY"]
+    assert [c.env("google") for c in GoogleProvider.credentials] == ["GOOGLE_API_KEY", "GOOGLE_BASE_URL"]
     built = GoogleProvider.from_credentials(read_credentials(GoogleProvider.credentials, {"api_key": "test-key"}))
     assert built._api_key == "test-key"
 
