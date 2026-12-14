@@ -9,6 +9,5 @@ from marvin_integration_sdk.ai import AIProviderPlugin
 from .provider import GoogleProvider
 
 __all__ = ["GoogleProvider", "plugin"]
-__version__ = "0.1.0"
 
 plugin = AIProviderPlugin(slug="google", name="Google Gemini", provider=GoogleProvider, description="Google's Gemini models, through the Gemini API.")
