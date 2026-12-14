@@ -191,7 +191,10 @@ class GoogleProvider(AIProvider):
 
             options = self._http_options or types.HttpOptions()
             if self._base_url:
-                options = options.model_copy(update={"base_url": self._base_url})
+                # Don't follow redirects from a base URL: Marvin checks the address a workspace configures, not wherever that
+                # server points next. It can't tell that one from an operator's, so both are treated alike.
+                client_args = {**(options.client_args or {}), "follow_redirects": False}
+                options = options.model_copy(update={"base_url": self._base_url, "client_args": client_args})
             if self._http_client is not None:
                 options = options.model_copy(update={"httpx_client": self._http_client})
             self._genai_client = genai.Client(api_key=self._api_key, http_options=options)
