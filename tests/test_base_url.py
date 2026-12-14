@@ -1,7 +1,8 @@
 """The endpoint override reaches the wire, built the way Marvin builds the provider (only declared credentials pass)."""
 
+import pytest
 from fake_server import FakeGeminiServer
-from marvin_integration_sdk.ai import Message, read_credentials
+from marvin_integration_sdk.ai import AIConfigError, Message, read_credentials
 
 from marvin_ai_google import GoogleProvider
 
@@ -28,3 +29,9 @@ def test_no_base_url_means_the_vendors_own_endpoint(monkeypatch):
 
 def test_the_platform_setting_is_named_for_the_vendor():
     assert "GOOGLE_BASE_URL" in [c.env("google") for c in GoogleProvider.credentials]
+
+
+def test_a_base_url_without_a_key_sends_nothing(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "server-key")
+    with pytest.raises(AIConfigError):
+        GoogleProvider.from_credentials({"api_key": "", "base_url": "https://gateway.example.test"})._client()

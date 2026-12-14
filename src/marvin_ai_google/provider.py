@@ -12,6 +12,7 @@ from typing import Any
 from marvin_integration_sdk.ai import (
     API_KEY,
     BASE_URL,
+    AIConfigError,
     AIProvider,
     CompletionOptions,
     CompletionResult,
@@ -171,6 +172,9 @@ class GoogleProvider(AIProvider):
 
     def _client(self):
         if self._genai_client is None:
+            # With no key of its own, genai.Client takes the server's GOOGLE_API_KEY, which must only ever go to Google.
+            if self._base_url and not self._api_key:
+                raise AIConfigError("A custom base URL needs its own API key.")
             try:
                 from google import genai
                 from google.genai import types
