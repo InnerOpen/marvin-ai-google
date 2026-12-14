@@ -9,12 +9,9 @@ model's price is a release of this package, not of Marvin.
 
 from marvin_integration_sdk.ai import ModelPrice
 
-
-def _price(input_per_1m: float, output_per_1m: float) -> ModelPrice:
-    """A model's price with Gemini's cache rate: a cached (implicitly or explicitly) prompt token is a tenth of the
-    input rate (``cache_read_input_token_cost`` in the feed); there is no write premium."""
-    return ModelPrice(input_per_1m=input_per_1m, output_per_1m=output_per_1m, cached_input_per_1m=round(input_per_1m * 0.1, 6))
-
+# Gemini's cache rate: a cached (implicitly or explicitly) prompt token is a tenth of the input rate
+# (``cache_read_input_token_cost`` in the feed); there is no write premium. That is ``cache_priced``'s default.
+from marvin_integration_sdk.ai import cache_priced as _price
 
 GOOGLE_PRICES: dict[str, ModelPrice] = {
     # Gemini 3.x

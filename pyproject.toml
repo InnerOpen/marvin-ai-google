@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # 0.8: the AI provider contract (AIProvider, AIProviderPlugin, Credential, ModelPrice) and its conformance kit.
-    "marvin-integration-sdk>=0.20,<1",
+    "marvin-integration-sdk>=0.23,<1",
     # 1.x: the unified google-genai SDK (the successor of the deprecated google-generativeai).
     "google-genai>=1.56,<2",
 ]
@@ -31,7 +31,7 @@ packages = ["src/marvin_ai_google"]
 # Dev only: the SDK release Marvin core pins (pyproject.toml there), so tests run against the contract the
 # image ships. Released installs take the SDK from plugins.packages / the index.
 [tool.uv.sources]
-marvin-integration-sdk = { git = "https://github.com/InnerOpen/marvin-integration-sdk", tag = "v0.20.0" }
+marvin-integration-sdk = { git = "https://github.com/InnerOpen/marvin-integration-sdk", tag = "v0.23.0" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

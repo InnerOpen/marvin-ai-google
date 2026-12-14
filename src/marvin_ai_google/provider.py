@@ -256,10 +256,3 @@ class GoogleProvider(AIProvider):
     def list_models(self) -> list[str]:
         ids = {m.name.removeprefix("models/") for m in self._client().models.list() if m.name and "generateContent" in (m.supported_actions or [])}
         return sorted(i for i in ids if not any(marker in i for marker in NON_CHAT_MARKERS))
-
-    def test_connection(self) -> tuple[bool, str]:
-        try:
-            models = self.list_models()
-            return True, f"Connected — {len(models)} models available"
-        except Exception as e:  # noqa: BLE001 — reported to the admin, never raised
-            return False, str(e)
